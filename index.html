@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>清北培养皿🤓</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;1,400&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            // 生机勃勃的绿色系主色调
+            primary: { DEFAULT: '#10B981', light: '#6EE7B7', dark: '#047857' }, // 翡翠绿
+            secondary: { DEFAULT: '#FBBF24', light: '#FDE68A' }, // 温暖黄
+            // 背景色调整：稍微调深一点点的薄荷绿，让白色的雪花和积雪更明显
+            bg: { light: '#D1FAE5', dark: '#064E3B' }, 
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Lora', 'Georgia', 'serif'],
+          },
+          boxShadow: {
+            'soft-xl': '0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02)',
+          }
+        },
+      }
+    }
+  </script>
+
+  <style type="text/tailwindcss">
+    @layer utilities {
+      /* 3D 盒子相关样式 (复用并优化自提供代码) */
+      .perspective { perspective: 1000px; }
+      .preserve-3d { transform-style: preserve-3d; }
+      .backface-hidden { backface-visibility: hidden; }
+      
+      .cube-scene { width: 200px; height: 200px; position: relative; }
+      .cube {
+        width: 100%; height: 100%; position: relative;
+        transform-style: preserve-3d;
+        transform: translateZ(-100px) rotateY(0deg) rotateX(10deg); /* 初始轻微倾斜更有立体感 */
+        transition: transform 0.8s cubic-bezier(.2,.9,.2,1);
+      }
+      .cube.opened { transform: translateZ(-100px) rotateY(180deg) rotateX(0deg); }
+      
+      .face {
+        position: absolute; width: 200px; height: 200px;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 16px; backface-visibility: hidden;
+        box-shadow: inset 0 0 20px rgba(0,0,0,0.05);
+        border: 2px solid rgba(255,255,255,0.2);
+      }
+      /* 盒子六面定位 */
+      .face.front  { transform: rotateY(0deg) translateZ(100px); background: linear-gradient(135deg, #6EE7B7, #10B981); }
+      .face.back   { transform: rotateY(180deg) translateZ(100px); background: #ffffff; border: 4px solid #6EE7B7; color: #047857; flex-direction: column; padding: 20px; text-align: center;}
+      .face.right  { transform: rotateY(90deg) translateZ(100px); background: #34D399; }
+      .face.left   { transform: rotateY(-90deg) translateZ(100px); background: #34D399; }
+      .face.bottom { transform: rotateX(-90deg) translateZ(100px); background: #059669; }
+
+      /* 盒盖 Lid */
+      .lid {
+        position: absolute; width: 200px; height: 200px;
+        top: 0; left: 0; background: linear-gradient(135deg, #6EE7B7, #34D399);
+        transform-origin: top; transform: rotateX(90deg) translateY(-100px); /* 初始状态是盖住顶部的 */
+        transition: transform 0.8s cubic-bezier(.2,.9,.2,1);
+        border-radius: 16px; z-index: 20;
+        border: 2px solid rgba(255,255,255,0.3);
+        display: flex; align-items: center; justify-content: center; font-size: 3rem; color: white;
+      }
+      .lid.opened { transform: rotateX(210deg) translateY(-100px); /* 打开翻转 */ }
+
+      /* 自定义背景纹理 */
+      .bg-grid-pattern {
+        background-color: theme('colors.bg.light');
+        /* 稍微增加网格线的可见度，增加背景层次感 */
+        background-image: linear-gradient(rgba(16, 185, 129, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(16, 185, 129, 0.1) 1px, transparent 1px);
+        background-size: 20px 20px;
+      }
+
+      /* 专注模式下的样式覆盖 */
+      body.focus-mode {
+        background-color: theme('colors.bg.dark'); /* 变暗 */
+        background-image: radial-gradient(circle at center, rgba(4, 120, 87, 0.4) 0%, rgba(6, 78, 59, 0.9) 100%); /* 聚光灯效果 */
+        background-blend-mode: multiply;
+      }
+      
+      body.focus-mode .main-card {
+        @apply bg-opacity-10 backdrop-blur-lg border-opacity-20 text-white shadow-none;
+        background-color: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.1);
+      }
+      body.focus-mode .text-primary-dark { @apply text-green-100; }
+      body.focus-mode .text-gray-600 { @apply text-green-200; }
+      body.focus-mode .text-gray-800 { @apply text-white; }
+      body.focus-mode .todo-item { @apply bg-white/10 text-white border-white/10; }
+      
+      /* 强调计时器 */
+      body.focus-mode .timer-display {
+        text-shadow: 0 0 20px rgba(110, 231, 183, 0.5);
+        @apply text-primary-light scale-105 transition-transform; /* 减小缩放比例防止遮挡 */
+      }
+      
+      /* 响应式字体调整 */
+      .timer-display {
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 640px) {
+        .timer-display { font-size: 3.5rem !important; }
+      }
+      
+      /* 隐藏非必要元素 */
+            body.focus-mode .hide-on-focus {
+                /* 视觉上暗化但保留交互，避免遮罩导致输入框不可操作 */
+                opacity: 0.3; pointer-events: auto; filter: blur(2px); transition: all 0.5s;
+            }
+
+      /* 节日特效样式 (基础) */
+      .holiday-particle {
+        position: fixed;
+        top: -10vh;
+        z-index: 9999;
+        pointer-events: none;
+        user-select: none;
+        animation: fall linear forwards;
+        will-change: transform;
+      }
+
+      /* 雪花特有样式 (仅限圣诞) */
+      .holiday-particle.snow {
+        color: #cbd5e1; 
+        text-shadow: 0 0 1px #64748b, 0 2px 4px rgba(0,0,0,0.1);
+      }
+      @keyframes fall {
+        0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 1; }
+        25% { transform: translateY(25vh) translateX(25px) rotate(45deg); }
+        50% { transform: translateY(50vh) translateX(-25px) rotate(90deg); }
+        75% { transform: translateY(75vh) translateX(25px) rotate(135deg); }
+        100% { transform: translateY(110vh) translateX(0) rotate(180deg); opacity: 0; }
+      }
+
+      /* 积雪堆积效果 - 更加真实且可见 */
+      .snow-capped { position: relative !important; }
+      
+      .snow-capped::before, .snow-capped::after {
+        content: ''; position: absolute;
+        background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+        border-bottom: 1px solid #94a3b8;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2), inset 0 2px 4px rgba(255,255,255,0.8);
+        pointer-events: none;
+      }
+      
+      .snow-capped::before {
+        top: -12px; left: -2px; width: 65%; height: 22px;
+        border-radius: 60% 40% 30% 20% / 100% 80% 40% 20%;
+        z-index: 10;
+      }
+      
+      .snow-capped::after {
+        top: -10px; right: -2px; width: 55%; height: 20px;
+        border-radius: 40% 60% 20% 30% / 80% 100% 20% 40%;
+        z-index: 11;
+      }
+      /* 针对按钮的微调 */
+      button.snow-capped::before { top: -8px; height: 14px; }
+      button.snow-capped::after { top: -6px; height: 12px; }
+      
+      /* 节日装饰物 */
+      .holiday-decoration {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        font-size: 5rem;
+        z-index: 40;
+        filter: drop-shadow(0 8px 15px rgba(0,0,0,0.2));
+        animation: bounce 2s infinite ease-in-out;
+        cursor: pointer;
+        transition: transform 0.3s;
+      }
+      .holiday-decoration:hover { transform: scale(1.2) rotate(10deg); }
+      
+      .holiday-decoration-left {
+        position: fixed;
+        bottom: 30px;
+        left: 30px;
+        font-size: 5rem;
+        z-index: 40;
+        filter: drop-shadow(0 8px 15px rgba(0,0,0,0.2));
+        animation: swing 3s infinite ease-in-out;
+        cursor: pointer;
+        transition: transform 0.3s;
+      }
+      .holiday-decoration-left:hover { transform: scale(1.2) rotate(-10deg); }
+
+      /* 顶部挂饰 */
+      .holiday-garland {
+        position: fixed;
+        top: -10px;
+        left: 0;
+        width: 100%;
+        display: flex;
+        justify-content: space-around;
+        font-size: 3rem;
+        z-index: 30;
+        pointer-events: none;
+        opacity: 0.9;
+        filter: drop-shadow(0 5px 5px rgba(0,0,0,0.1));
+      }
+      .holiday-garland span {
+        animation: swing 4s infinite ease-in-out;
+        transform-origin: top center;
+      }
+      .holiday-garland span:nth-child(odd) { animation-duration: 3s; }
+      .holiday-garland span:nth-child(even) { animation-duration: 5s; }
+
+      @keyframes bounce {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-15px); }
+      }
+      @keyframes swing {
+        0%, 100% { transform: rotate(-5deg); }
+        50% { transform: rotate(5deg); }
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-grid-pattern min-h-screen font-sans transition-all duration-700 ease-in-out overflow-x-hidden flex items-center justify-center p-4 sm:p-8">
+
+  <main class="main-card w-[95%] max-w-[1800px] mx-auto bg-white/80 backdrop-blur-xl rounded-[2rem] shadow-soft-xl p-6 sm:p-10 border border-white/40 transition-all duration-700 relative overflow-hidden">
+    
+    <div class="absolute -top-20 -right-20 w-64 h-64 bg-primary-light/20 rounded-full blur-3xl transition-opacity duration-700 hide-on-focus"></div>
+    <div class="absolute -bottom-20 -left-20 w-80 h-80 bg-secondary-light/30 rounded-full blur-3xl transition-opacity duration-700 hide-on-focus"></div>
+
+    <header class="text-center mb-10 relative z-10 hide-on-focus">
+      <h1 class="text-3xl sm:text-4xl font-bold text-primary-dark font-serif mb-3">Today's study📚</h1>
+    </header>
+
+    <!-- 状态仪表盘 -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8 relative z-10 hide-on-focus">
+      <div class="bg-white/60 backdrop-blur-sm p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col items-center justify-center">
+        <span class="text-gray-500 text-xs font-bold uppercase tracking-wider">今日专注</span>
+        <span class="text-2xl font-bold text-primary-dark" id="todayTimeDisplay">0m</span>
+      </div>
+      
+      <button onclick="openTool('plotter')" class="bg-white/60 hover:bg-white/80 backdrop-blur-sm p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col items-center justify-center transition-all group cursor-pointer active:scale-95">
+        <span class="text-gray-500 text-xs font-bold uppercase tracking-wider group-hover:text-primary">函数画图</span>
+        <i class="fa fa-line-chart text-2xl text-gray-400 group-hover:text-primary transition-colors mt-1"></i>
+      </button>
+
+      <button onclick="openTool('physics')" class="bg-white/60 hover:bg-white/80 backdrop-blur-sm p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col items-center justify-center transition-all group cursor-pointer active:scale-95">
+        <span class="text-gray-500 text-xs font-bold uppercase tracking-wider group-hover:text-purple-500">物理模拟</span>
+        <i class="fa fa-atom text-2xl text-gray-400 group-hover:text-purple-500 transition-colors mt-1"></i>
+      </button>
+
+      <button onclick="openTool('countdown')" class="bg-white/60 hover:bg-white/80 backdrop-blur-sm p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col items-center justify-center transition-all group cursor-pointer active:scale-95">
+        <span class="text-gray-500 text-xs font-bold uppercase tracking-wider group-hover:text-red-500">考试倒数</span>
+        <i class="fa fa-hourglass-half text-2xl text-gray-400 group-hover:text-red-500 transition-colors mt-1"></i>
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 2xl:gap-8 relative z-10 items-start">
+      
+      <!-- 1. 计时器区域 (占 4 列) -->
+      <div class="lg:col-span-4 flex flex-col justify-center items-center p-6 rounded-3xl transition-all duration-500">
+        <div class="timer-display text-5xl sm:text-7xl font-mono font-bold text-primary mb-6 tracking-wider transition-all duration-700">
+          00:00:00
+        </div>
+        
+        <!-- 自定义鼓励语输入 -->
+        <div class="mb-6 w-full max-w-md relative group hide-on-focus transition-all duration-500">
+             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                <i class="fa fa-pencil text-gray-400"></i>
+            </div>
+            <input type="text" id="customQuoteInput" placeholder="✨ 写一句班级口号..." class="w-full pl-10 pr-4 py-2 rounded-2xl border-2 border-white/50 bg-white/60 backdrop-blur-sm focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10 outline-none transition-all text-gray-700 placeholder-gray-400 font-medium shadow-sm hover:shadow-md text-sm">
+        </div>
+
+        <div class="flex gap-4 scale-105">
+          <button id="startBtn" onclick="startTimer()" class="group flex items-center gap-2 bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-full text-lg font-semibold transition-all shadow-md hover:shadow-lg active:scale-95">
+            <i class="fa fa-play text-sm group-hover:animate-pulse"></i> 开始自习
+          </button>
+          <button id="pauseBtn" onclick="pauseTimer()" class="hidden items-center gap-2 bg-secondary hover:bg-secondary-light hover:text-secondary-dark text-white px-8 py-3 rounded-full text-lg font-semibold transition-all shadow-md hover:shadow-lg active:scale-95">
+            <i class="fa fa-pause text-sm"></i> 暂停
+          </button>
+          <button id="resetBtn" onclick="stopTimerWithRewardCheck()" class="hidden group items-center gap-2 bg-gray-200 hover:bg-gray-300 text-gray-600 px-8 py-3 rounded-full text-lg font-semibold transition-all shadow-sm hover:shadow-md active:scale-95">
+            <i class="fa fa-stop text-sm group-hover:rotate-90 transition-transform"></i> 结束
+          </button>
+        </div>
+        <p id="timerStatus" class="mt-6 text-gray-500 text-sm font-medium opacity-0 transition-opacity">全班进入心流状态...</p>
+        
+        <!-- 专注模式下的鼓励语轮播 -->
+        <div id="focusQuotes" class="hidden mt-12 text-center max-w-2xl h-24 flex items-center justify-center px-4">
+            <p class="text-xl sm:text-2xl font-sans font-semibold text-white tracking-wide transition-opacity duration-500" id="quoteText" style="text-shadow: 0 2px 4px rgba(0,0,0,0.3);">
+                保持专注，你就是最棒的！
+            </p>
+        </div>
+      </div>
+
+      <!-- 2. 作业公示栏 (占 4 列) -->
+      <div class="lg:col-span-4 bg-white/50 rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm transition-all duration-500 h-full">
+        <h3 class="text-lg font-bold text-gray-800 mb-6 flex items-center">
+          <span class="mr-2 text-xl">📝</span> 作业公示栏
+        </h3>
+        
+        <form id="todoForm" class="flex gap-3 mb-6" action="javascript:void(0);">
+          <input type="text" id="todoInput" placeholder="发布今日作业..." class="flex-1 p-2 rounded-xl border-2 border-gray-100 focus:border-primary/50 focus:ring-4 focus:ring-primary/10 outline-none transition-all bg-white/80 backdrop-blur-sm font-medium text-sm text-gray-700 placeholder-gray-400">
+          <button type="submit" class="bg-primary hover:bg-primary-dark text-white p-2 rounded-xl transition-colors shadow-md active:scale-95">
+            <i class="fa fa-plus text-base"></i>
+          </button>
+        </form>
+
+        <ul id="todoList" class="space-y-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+          </ul>
+      </div>
+
+      <!-- 3. 答疑排队 (占 4 列) - 新增 -->
+      <div class="lg:col-span-4 bg-white/50 rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm transition-all duration-500 flex flex-col h-full">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold text-gray-800 flex items-center">
+                <span class="mr-2 text-xl">🙋</span> 答疑排队
+            </h3>
+             <button onclick="addNewSubject()" class="text-xs bg-white hover:bg-gray-50 border border-gray-200 px-3 py-1.5 rounded-lg text-gray-600 transition-colors shadow-sm cursor-pointer active:scale-95 flex items-center gap-1 font-medium">
+                <i class="fa fa-plus-circle text-secondary text-sm"></i> 新增科目
+            </button>
+        </div>
+        
+        <form id="qaForm" class="flex gap-2 mb-4" action="javascript:void(0);">
+             <!-- 科目选择下拉框 -->
+            <div class="relative w-1/3 min-w-[100px]">
+                <select id="qaSubjectSelect" onchange="// update selection if needed" class="w-full h-full p-2 pl-2 pr-6 rounded-xl border border-gray-200 bg-white/80 focus:border-secondary appearance-none outline-none font-medium text-sm text-gray-700 cursor-pointer transition-shadow shadow-sm hover:shadow-md">
+                    <!-- JS Populated -->
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-1 text-gray-500">
+                    <i class="fa fa-chevron-down text-xs"></i>
+                </div>
+            </div>
+
+            <input type="text" id="qaInput" placeholder="姓名..." class="flex-1 p-2 rounded-xl border-2 border-gray-100 focus:border-secondary/50 focus:ring-4 focus:ring-secondary/10 outline-none transition-all bg-white/80 font-medium text-sm text-gray-700">
+            <button type="submit" class="bg-secondary hover:bg-secondary-light text-white p-2 rounded-xl transition-colors shadow-md active:scale-95 flex-shrink-0">
+                 <i class="fa fa-plus text-base"></i>
+            </button>
+        </form>
+
+        <!-- 所有科目的列表容器 -->
+        <div id="qaDashboard" class="flex-1 overflow-y-auto custom-scrollbar space-y-4 pr-1 scroll-smooth">
+            <!-- JS Will Populate Cards Here -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="rewardModal" class="fixed inset-0 z-50 flex items-center justify-center pointer-events-none opacity-0 transition-all duration-500">
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-sm"></div>
+    
+    <div class="relative z-10 flex flex-col items-center scale-90 transition-all duration-500" id="modalContent">
+      <h2 class="text-white text-3xl font-bold mb-8 font-serif text-shadow-lg">🎉 专注完成！你的奖励已送达</h2>
+      
+      <div class="perspective cube-scene cursor-pointer" onclick="openRewardBox()">
+        <div class="cube" id="rewardCube">
+          <div class="face front flex flex-col text-white">
+            <span class="text-5xl mb-2">🎁</span>
+            <span class="font-bold text-lg">点我拆开</span>
+          </div>
+          <div class="face back">
+            <div class="text-5xl mb-4" id="rewardIcon">💖</div>
+            <p class="text-lg font-serif text-primary-dark font-bold mb-2" id="rewardTitle">特别鼓励</p>
+            <p class="text-gray-600 font-medium italic px-4" id="rewardMessage">加载中...</p>
+          </div>
+          <div class="face right"></div>
+          <div class="face left"></div>
+          <div class="face bottom"></div>
+          <div class="lid" id="rewardLid">✨</div>
+        </div>
+      </div>
+
+      <button onclick="closeRewardModal()" class="mt-10 bg-white text-primary-dark px-8 py-3 rounded-full font-bold shadow-lg hover:bg-gray-100 hover:scale-105 transition-all active:scale-95">
+        收下能量，继续前行
+      </button>
+    </div>
+  </div>
+
+  <!-- 通用工具模态框 -->
+  <div id="toolModal" class="fixed inset-0 z-50 flex items-center justify-center pointer-events-none opacity-0 transition-all duration-300">
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeTool()"></div>
+    <div class="relative z-10 bg-white w-full max-w-6xl h-[90vh] mx-4 rounded-3xl shadow-2xl p-6 flex flex-col scale-95 transition-all duration-300 transform" id="toolContent">
+      <div class="flex justify-between items-center mb-4 flex-shrink-0">
+        <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2" id="toolTitle">
+            加载中...
+        </h2>
+        <button onclick="closeTool()" class="text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors cursor-pointer"><i class="fa fa-times"></i></button>
+      </div>
+      
+      <div id="toolBody" class="flex-1 w-full bg-gray-50 rounded-2xl overflow-hidden relative border border-gray-200">
+        <!-- JS Content -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===========================
+    // 全局变量与配置
+    // ===========================
+    let startTime;
+    let elapsedTime = 0;
+    let timerInterval;
+    let isStudying = false;
+    // 设置一个获得奖励的最短专注时间 (例如 1分钟，方便测试，实际使用可设为 15 * 60 * 1000)
+    const MIN_FOCUS_TIME_FOR_REWARD = 10 * 1000; 
+
+    // 鼓励语料库 (生机、清新、正向)
+    const rewardMessages = [
+        { icon: '🌱', title: '破土而出', msg: '每一次专注，都是在扎根。你正在积蓄向上的力量！' },
+        { icon: '☀️', title: '追光者', msg: '你努力的样子，就像收集阳光的过程，超级耀眼。' },
+        { icon: '💧', title: '润物无声', msg: '知识像露水一样滋润着你，今天又变厉害了一点点呢。' },
+        { icon: '🍃', title: '自在生长', msg: '按照自己的节奏来，不用焦虑，你正在稳步前行。' },
+        { icon: '🦋', title: '破茧成蝶', msg: '现在的沉淀，是为了将来更美的绽放。辛苦啦！' },
+        { icon: '🍊', title: '元气补给', msg: '快去喝口水，伸个懒腰，休息一下也是为了更好的出发~' },
+        { icon: '✨', title: '闪闪发光', msg: '超级棒！刚才专注的你，整个人都在发光诶！' }
+    ];
+
+    // 专注模式轮播语录
+    const focusQuotes = [
+        "乾坤未定，你我皆是黑马 🐎",
+        "将来的你，一定会感谢现在拼命的自己 �",
+        "不要假装努力，结果不会陪你演戏 🚫",
+        "成功的路上并不拥挤，因为坚持的人不多 �️",
+        "耐得住寂寞，才守得住繁华 🌺",
+        "你的潜力远超你的想象 🚀",
+        "既然选择了远方，便只顾风雨兼程 🌈",
+        "自律即自由 🕊️",
+        "Focus on the goal, not the obstacle. �",
+        "星光不问赶路人，时光不负有心人 🌟"
+    ];
+    let quoteInterval;
+
+    function startQuoteCarousel() {
+        const quoteContainer = document.getElementById('focusQuotes');
+        const quoteText = document.getElementById('quoteText');
+        quoteContainer.classList.remove('hidden');
+        
+        const customQuote = localStorage.getItem('timer_custom_quote');
+
+        if (customQuote) {
+            quoteText.textContent = customQuote;
+            quoteText.style.opacity = 1;
+            if (quoteInterval) clearInterval(quoteInterval);
+        } else {
+            // 立即显示第一条
+            quoteText.textContent = focusQuotes[Math.floor(Math.random() * focusQuotes.length)];
+            quoteText.style.opacity = 1;
+            
+            quoteInterval = setInterval(() => {
+                // 淡出
+                quoteText.style.opacity = 0;
+                setTimeout(() => {
+                    // 切换文字并淡入
+                    quoteText.textContent = focusQuotes[Math.floor(Math.random() * focusQuotes.length)];
+                    quoteText.style.opacity = 1;
+                }, 500); // 等待淡出动画完成
+            }, 5000); // 每5秒切换一次
+        }
+    }
+
+    function stopQuoteCarousel() {
+        const quoteContainer = document.getElementById('focusQuotes');
+        quoteContainer.classList.add('hidden');
+        if (quoteInterval) clearInterval(quoteInterval);
+    }
+
+    // ===========================
+    // 计时器逻辑 (优化版：支持后台运行)
+    // ===========================
+    function timeToString(time) {
+      // 使用 Date 对象简化时间格式化 (适用于 < 24h)
+      return new Date(time).toISOString().substr(11, 8);
+    }
+
+    function tick() {
+        const now = Date.now();
+        const start = parseInt(localStorage.getItem('timer_start_timestamp') || now);
+        const accumulated = parseInt(localStorage.getItem('timer_accumulated_before_start') || 0);
+        
+        elapsedTime = (now - start) + accumulated;
+        document.querySelector(".timer-display").innerHTML = timeToString(elapsedTime);
+    }
+
+    function setFocusMode(enable) {
+        isStudying = enable;
+        const body = document.body;
+        const statusText = document.getElementById("timerStatus");
+        const startBtn = document.getElementById("startBtn");
+        const pauseBtn = document.getElementById("pauseBtn");
+        const resetBtn = document.getElementById("resetBtn");
+
+        if (enable) {
+            body.classList.add("focus-mode");
+            statusText.textContent = "正在心流模式中，保持专注...";
+            statusText.style.opacity = 1;
+            startBtn.classList.add("hidden", "flex");
+            startBtn.classList.remove("flex"); // 确保移除 flex
+            startBtn.style.display = 'none'; // 强制隐藏
+            
+            pauseBtn.classList.remove("hidden");
+            pauseBtn.classList.add("flex");
+            resetBtn.classList.remove("hidden");
+            resetBtn.classList.add("flex");
+            
+            // 启动语录轮播
+            startQuoteCarousel();
+        } else {
+            body.classList.remove("focus-mode");
+            statusText.style.opacity = 0;
+            startBtn.classList.remove("hidden");
+            startBtn.style.display = ''; // 恢复显示
+            
+            pauseBtn.classList.add("hidden");
+            pauseBtn.classList.remove("flex");
+            resetBtn.classList.add("hidden");
+            resetBtn.classList.remove("flex");
+            
+            // 停止语录轮播
+            stopQuoteCarousel();
+        }
+    }
+
+    function startTimer() {
+        if (isStudying) return;
+        
+        // 保存自定义鼓励语
+        const customQuote = document.getElementById('customQuoteInput').value.trim();
+        localStorage.setItem('timer_custom_quote', customQuote);
+
+        // 记录开始时间戳到本地存储，实现后台计时
+        const now = Date.now();
+        localStorage.setItem('timer_start_timestamp', now);
+        localStorage.setItem('timer_accumulated_before_start', elapsedTime);
+        localStorage.setItem('timer_is_running', 'true');
+
+        isStudying = true;
+        tick(); // 立即更新一次
+        timerInterval = setInterval(tick, 1000);
+        setFocusMode(true);
+    }
+
+    function pauseTimer() {
+        clearInterval(timerInterval);
+        isStudying = false;
+        
+        // 恢复输入框内容
+        const savedQuote = localStorage.getItem('timer_custom_quote');
+        if (savedQuote) {
+            document.getElementById('customQuoteInput').value = savedQuote;
+        }
+
+        // 清除运行状态，但保留 elapsedTime
+        localStorage.removeItem('timer_is_running');
+        // 此时 elapsedTime 已经在 tick() 中更新到了最新
+        
+        setFocusMode(false);
+        document.getElementById("timerStatus").textContent = "已暂停";
+        document.getElementById("timerStatus").style.opacity = 1;
+    }
+
+    // 停止计时并检查是否触发奖励
+    function stopTimerWithRewardCheck() {
+        clearInterval(timerInterval);
+        
+        // 强制更新一次时间，确保准确
+        tick();
+        const finalTime = elapsedTime;
+        
+        // 清理所有计时器相关的本地存储
+        localStorage.removeItem('timer_start_timestamp');
+        localStorage.removeItem('timer_accumulated_before_start');
+        localStorage.removeItem('timer_is_running');
+        localStorage.removeItem('timer_custom_quote'); // 清除自定义语录
+        document.getElementById('customQuoteInput').value = ''; // 清空输入框
+
+        // 计算专注时长（分钟）和积分
+        const minutes = Math.floor(finalTime / 60000);
+        if (minutes > 0) {
+            appData.todayStudyTime += minutes;
+            appData.points += minutes; // 1分钟 = 1积分
+            saveData();
+        }
+
+        // 重置计时器状态
+        document.querySelector(".timer-display").innerHTML = "00:00:00";
+        elapsedTime = 0;
+        setFocusMode(false);
+
+        // 检查是否达到获得奖励的条件
+        if (finalTime > MIN_FOCUS_TIME_FOR_REWARD) {
+            showRewardModal();
+        }
+    }
+
+    // 页面可见性变化监听：当用户切回微信时，立即刷新时间
+    document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'visible' && isStudying) {
+            tick();
+        }
+    });
+
+    // 页面加载时恢复计时状态（如果意外关闭或刷新）
+    window.addEventListener('load', () => {
+        if (localStorage.getItem('timer_is_running') === 'true') {
+            isStudying = true;
+            setFocusMode(true);
+            tick();
+            timerInterval = setInterval(tick, 1000);
+        }
+    });
+
+    // ===========================
+    // 奖励盒子逻辑 (改编自情绪盒子)
+    // ===========================
+    const modal = document.getElementById('rewardModal');
+    const modalContent = document.getElementById('modalContent');
+    const cube = document.getElementById('rewardCube');
+    const lid = document.getElementById('rewardLid');
+    let isBoxOpen = false;
+
+    function showRewardModal() {
+        // 1. 准备随机鼓励语
+        const randomMsg = rewardMessages[Math.floor(Math.random() * rewardMessages.length)];
+        document.getElementById('rewardIcon').textContent = randomMsg.icon;
+        document.getElementById('rewardTitle').textContent = randomMsg.title;
+        document.getElementById('rewardMessage').textContent = randomMsg.msg;
+
+        // 2. 显示弹窗 (重置盒子状态)
+        cube.classList.remove('opened');
+        lid.classList.remove('opened');
+        isBoxOpen = false;
+
+        modal.classList.remove('pointer-events-none', 'opacity-0');
+        modalContent.classList.remove('scale-90');
+        
+        // 3. 自动打开盒子 (延迟一点点增加仪式感)
+        setTimeout(() => {
+            openRewardBox();
+        }, 600);
+    }
+
+    function openRewardBox() {
+        if (isBoxOpen) return;
+        isBoxOpen = true;
+        lid.classList.add('opened');
+        cube.classList.add('opened');
+    }
+
+    function closeRewardModal() {
+        modal.classList.add('opacity-0', 'pointer-events-none');
+        modalContent.classList.add('scale-90');
+        // 延迟重置盒子状态，避免关闭时看到动画回放
+        setTimeout(() => {
+            cube.classList.remove('opened');
+            lid.classList.remove('opened');
+            isBoxOpen = false;
+        }, 500);
+    }
+
+    // ===========================
+    // 数据持久化与状态管理
+    // ===========================
+    const STORAGE_KEY = 'study_space_data';
+    const defaultData = {
+        points: 0, todayStudyTime: 0, lastStudyDate: new Date().toDateString(),
+        dailyLogs: {}, todos: [], qaQueue: [], qaSubjects: ['数学', '英语', '物理']
+    };
+    
+    // 合并默认数据和存储数据
+    let appData = { ...defaultData, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') };
+    
+    // 确保引用类型字段存在 (防止旧数据覆盖默认值导致 undefined)
+    appData.dailyLogs = appData.dailyLogs || {};
+    appData.todos = appData.todos || [];
+
+    // 检查是否跨天，重置今日数据
+    if (appData.lastStudyDate !== new Date().toDateString()) {
+        appData.todayStudyTime = 0;
+        appData.lastStudyDate = new Date().toDateString();
+        saveData();
+    }
+
+    function saveData() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        updateDashboard();
+    }
+
+    function updateDashboard() {
+        // 防御性检查：仅在元素存在时更新，防止页面缺少某些面板时抛出异常
+        const pointsEl = document.getElementById('pointsDisplay');
+        if (pointsEl) pointsEl.textContent = appData.points;
+
+        const shopPointsEl = document.getElementById('shopPointsDisplay');
+        if (shopPointsEl) shopPointsEl.textContent = appData.points;
+
+        const todayTimeEl = document.getElementById('todayTimeDisplay');
+        if (todayTimeEl) todayTimeEl.textContent = appData.todayStudyTime + 'm';
+    }
+
+    // ===========================
+    // 计划清单逻辑
+    // ===========================
+    // 安全工具：转义 HTML 字符，防止 XSS 攻击
+    function escapeHtml(text) {
+        const map = {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        };
+        return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+    }
+
+    function renderTodos() {
+        const list = document.getElementById('todoList');
+        // 检查是否开启了积雪特效 (由 HolidayManager 设置)
+        const snowClass = window.isSnowEnabled ? 'snow-capped' : '';
+        
+        // 检查是否有已完成的任务，决定是否显示清理按钮（这里可以扩展 UI，暂时保持简洁）
+        
+        list.innerHTML = appData.todos.map(todo => `
+            <li class="todo-item flex items-center gap-3 p-4 bg-white/60 rounded-xl border border-gray-100 shadow-sm transition-all hover:shadow-md group ${todo.completed ? 'opacity-60' : ''} ${snowClass}">
+                <button onclick="toggleTodo(${todo.id})" class="w-8 h-8 rounded-full border-2 flex items-center justify-center transition-colors relative z-30 ${todo.completed ? 'bg-primary border-primary text-white' : 'border-gray-300 hover:border-primary'}">
+                    ${todo.completed ? '<i class="fa fa-check text-base"></i>' : ''}
+                </button>
+                <span class="flex-1 font-bold text-xl ${todo.completed ? 'line-through text-gray-400' : 'text-gray-800'} relative z-30">${escapeHtml(todo.text)}</span>
+                <button type="button" onclick="removeTodoItem('${todo.id}')" class="text-gray-400 hover:text-red-500 transition-colors px-2 p-2 rounded-lg hover:bg-red-50 relative z-50 cursor-pointer">
+                    <i class="fa fa-trash text-lg pointer-events-none"></i>
+                </button>
+            </li>
+        `).join('');
+    }
+
+    function addTodo(event) {
+        if (event) event.preventDefault(); // 阻止表单默认提交
+        const input = document.getElementById('todoInput');
+        const text = input.value.trim();
+        
+        if (text) {
+            appData.todos.unshift({
+                id: Date.now(),
+                text: text,
+                completed: false
+            });
+            saveData();
+            renderTodos();
+            input.value = '';
+        }
+    }
+
+    function toggleTodo(id) {
+        const todo = appData.todos.find(t => t.id === id);
+        if (todo) {
+            todo.completed = !todo.completed;
+            // 完成任务奖励积分
+            if (todo.completed) {
+                appData.points += 10;
+                alert('任务完成！积分 +10 🎉');
+            } else {
+                appData.points -= 10; // 取消完成扣回积分
+            }
+            saveData();
+            renderTodos();
+        }
+    }
+
+    function removeTodoItem(id) {
+        // 统一使用 window.event 处理冒泡，与 redeemItem 保持一致
+        if (window.event) {
+            window.event.stopPropagation();
+        }
+        
+        // 延时处理，确保 UI 响应
+        setTimeout(() => {
+            if(confirm('确定要删除这个任务吗？')) {
+                // 统一转换为字符串比较，简化逻辑，同时兼容数字和字符串ID
+                appData.todos = appData.todos.filter(t => String(t.id) !== String(id));
+                saveData();
+                renderTodos();
+            }
+        }, 10);
+    }
+
+    // 绑定表单提交事件
+    document.getElementById('todoForm').addEventListener('submit', addTodo);
+
+    // ===========================
+    // 答疑排队逻辑 (新增 - 全览版)
+    // ===========================
+    function renderQaDashboard() {
+        const dashboard = document.getElementById('qaDashboard');
+        const select = document.getElementById('qaSubjectSelect');
+        
+        if (!appData.qaSubjects) appData.qaSubjects = ['通用'];
+        if (!appData.qaQueue) appData.qaQueue = [];
+
+        // 1. 渲染下拉选择框
+        // 记录当前选中的值，重新渲染后恢复，防止跳变
+        const currentSelection = select.value || appData.qaSubjects[0];
+        select.innerHTML = appData.qaSubjects.map(sub => 
+            `<option value="${sub}">${sub}</option>`
+        ).join('');
+        // 尝试恢复选中状态
+        if (appData.qaSubjects.includes(currentSelection)) {
+            select.value = currentSelection;
+        }
+
+        // 2. 渲染所有科目的卡片
+        if (appData.qaSubjects.length === 0) {
+            dashboard.innerHTML = `<div class="text-center text-gray-400 py-10">暂无科目，请先添加</div>`;
+            return;
+        }
+
+        dashboard.innerHTML = appData.qaSubjects.map(sub => {
+            const queue = appData.qaQueue.filter(q => q.subject === sub);
+            const isEmpty = queue.length === 0;
+            
+            // 删除按钮
+            const deleteBtn = `<button onclick="removeSubject('${sub}')" class="text-gray-400 hover:text-red-500 transition-colors w-6 h-6 flex items-center justify-center rounded-full hover:bg-white" title="删除该科目"><i class="fa fa-times"></i></button>`;
+
+            let listHtml = '';
+            if (isEmpty) {
+                listHtml = `<div class="text-center text-gray-400 py-3 text-sm italic opacity-60">暂无人排队</div>`;
+            } else {
+                listHtml = `<ul class="space-y-2 mt-2">` + queue.map((item, index) => `
+                    <li class="flex items-center justify-between p-3 bg-white/80 rounded-lg shadow-sm group hover:shadow-md transition-all border border-transparent hover:border-secondary/20">
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            <span class="bg-secondary/10 text-secondary-dark w-7 h-7 rounded flex items-center justify-center text-sm font-bold flex-shrink-0">${index + 1}</span>
+                            <span class="font-bold text-gray-800 truncate text-lg" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
+                        </div>
+                        <button onclick="removeFromQueue(${item.id})" class="text-gray-300 hover:text-green-500 transition-colors w-8 h-8 flex items-center justify-center flex-shrink-0" title="完成">
+                            <i class="fa fa-check-circle text-2xl"></i>
+                        </button>
+                    </li>
+                `).join('') + `</ul>`;
+            }
+
+            return `
+                <div class="bg-white/40 rounded-2xl p-5 border border-white/60 shadow-sm transition-all hover:shadow-md hover:bg-white/60">
+                    <div class="flex justify-between items-center border-b border-gray-100 pb-3 mb-2">
+                        <div class="flex items-center gap-3">
+                             <div class="w-2 h-7 bg-secondary rounded-full"></div>
+                             <h4 class="text-xl font-bold text-gray-800">${sub}</h4>
+                             <span class="bg-white px-2 py-0.5 rounded-md text-sm font-bold text-gray-500 shadow-sm border border-gray-100">${queue.length}人</span>
+                        </div>
+                        ${deleteBtn}
+                    </div>
+                    ${listHtml}
+                </div>
+            `;
+        }).join('');
+    }
+
+    function addNewSubject() {
+        const newSub = prompt("请输入新科目名称（如：化学）：");
+        if (newSub && newSub.trim()) {
+            const cleanSub = newSub.trim();
+            if (!appData.qaSubjects.includes(cleanSub)) {
+                appData.qaSubjects.push(cleanSub);
+                saveData();
+                renderQaDashboard();
+                // 自动选中新添加的科目
+                const select = document.getElementById('qaSubjectSelect');
+                if(select) select.value = cleanSub;
+            } else {
+                alert('这个科目已经存在啦~');
+            }
+        }
+    }
+
+    function removeSubject(subject) {
+        if (window.event) window.event.stopPropagation();
+        
+        if (confirm(`确定要删除 "${subject}" 及其所有排队记录吗？`)) {
+            appData.qaQueue = appData.qaQueue.filter(q => q.subject !== subject);
+            appData.qaSubjects = appData.qaSubjects.filter(s => s !== subject);
+            
+            // 如果删光了，至少保留一个
+            if(appData.qaSubjects.length === 0) {
+                appData.qaSubjects = ['通用'];
+            }
+            
+            saveData();
+            renderQaDashboard();
+        }
+    }
+
+    function addToQueue(event) {
+        if (event) event.preventDefault();
+        const input = document.getElementById('qaInput');
+        const select = document.getElementById('qaSubjectSelect');
+        
+        const name = input.value.trim();
+        const subject = select.value;
+        
+        if (!subject) { alert('请先创建或选择一个科目'); return; }
+
+        if (name) {
+            if (!appData.qaQueue) appData.qaQueue = [];
+            
+            appData.qaQueue.push({
+                id: Date.now(),
+                name: name,
+                subject: subject
+            });
+            saveData();
+            renderQaDashboard();
+            input.value = '';
+        }
+    }
+
+    function removeFromQueue(id) {
+         if (window.event) window.event.stopPropagation();
+         if (!appData.qaQueue) return;
+         
+         // 点击勾号即完成
+         appData.qaQueue = appData.qaQueue.filter(q => q.id !== id);
+         saveData();
+         renderQaDashboard();
+    }
+
+    // 绑定答疑表单
+    document.getElementById('qaForm').addEventListener('submit', addToQueue);
+    
+    // 初始化
+    renderQaDashboard();
+
+    // 初始化显示
+    updateDashboard();
+    // renderTodos(); // 移到 HolidayManager 之后调用，确保积雪效果正确应用
+
+    // ===========================
+    // 积分商城逻辑
+    // ===========================
+    const shopItems = [
+        { id: 1, name: '一杯奶茶 🧋', cost: 800, icon: '🧋' },
+        { id: 2, name: '一包薯片 🥔', cost: 500, icon: '🥔' },
+        { id: 3, name: '一顿大餐 🍲', cost: 2500, icon: '🍲' },
+        { id: 4, name: '看场电影 🎬', cost: 1500, icon: '🎬' },
+        { id: 5, name: '睡个懒觉 🛌', cost: 1000, icon: '�' },
+    ];
+
+    function openShop() {
+        const modal = document.getElementById('shopModal');
+        const content = document.getElementById('shopContent');
+        modal.classList.remove('pointer-events-none', 'opacity-0');
+        content.classList.remove('scale-95');
+        renderShopItems();
+    }
+
+    function closeShop() {
+        const modal = document.getElementById('shopModal');
+        const content = document.getElementById('shopContent');
+        modal.classList.add('pointer-events-none', 'opacity-0');
+        content.classList.add('scale-95');
+    }
+
+    function renderShopItems() {
+        const container = document.getElementById('shopItems');
+        // 强制转换为数字，确保比较逻辑正确
+        const currentPoints = Number(appData.points) || 0;
+        
+        container.innerHTML = shopItems.map(item => {
+            const canAfford = currentPoints >= item.cost;
+            // 动态生成样式和点击事件
+            const btnClass = canAfford 
+                ? 'bg-primary text-white hover:bg-primary-dark shadow-md hover:shadow-lg active:scale-95 cursor-pointer' 
+                : 'bg-gray-100 text-gray-400 cursor-not-allowed';
+            
+            // 简化点击事件，移除 event 参数传递，改用 window.event
+            const clickAction = canAfford ? `redeemItem(${item.id})` : "alert('积分不足，继续加油专注吧！💪')";
+
+            return `
+            <div class="bg-white border border-gray-100 rounded-xl p-4 flex flex-col items-center hover:shadow-md transition-all group relative">
+                <div class="text-4xl mb-2 group-hover:scale-110 transition-transform">${item.icon}</div>
+                <h3 class="font-bold text-gray-800 mb-1">${item.name}</h3>
+                <div class="text-secondary font-bold mb-3">${item.cost} 积分</div>
+                <button type="button" onclick="${clickAction}" class="w-full py-2 rounded-lg text-sm font-bold transition-all duration-200 relative z-50 ${btnClass}">
+                    <span class="pointer-events-none">兑换</span>
+                </button>
+            </div>
+        `}).join('');
+    }
+
+    function redeemItem(id) {
+        // 尝试阻止冒泡，防止误触
+        if (window.event) {
+            window.event.stopPropagation();
+        }
+
+        const item = shopItems.find(i => i.id === id);
+        if (!item) {
+            alert('商品数据异常，请刷新页面重试');
+            return;
+        }
+
+        const currentPoints = Number(appData.points) || 0;
+        
+        if (currentPoints >= item.cost) {
+            // 延时一点点弹出 confirm，防止点击事件冲突
+            setTimeout(() => {
+                if(confirm(`确定要消耗 ${item.cost} 积分兑换 "${item.name}" 吗？`)) {
+                    appData.points = currentPoints - item.cost;
+                    saveData();
+                    updateDashboard(); // 立即更新顶部积分显示
+                    renderShopItems(); // 更新按钮状态
+                    alert(`兑换成功！快去享受你的 ${item.name} 吧！🎉`);
+                }
+            }, 10);
+        } else {
+            alert('积分不足，继续加油专注吧！💪');
+        }
+    }
+
+    // ===========================
+    // 成长日历逻辑
+    // ===========================
+    // 辅助函数：获取本地日期字符串 YYYY-MM-DD
+    function getLocalDateString(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    let currentCalendarDate = new Date();
+    let selectedDateStr = getLocalDateString(new Date());
+
+    function openCalendar() {
+        const modal = document.getElementById('calendarModal');
+        const content = document.getElementById('calendarContent');
+        modal.classList.remove('pointer-events-none', 'opacity-0');
+        content.classList.remove('scale-95');
+        renderCalendar();
+        loadDailyLog(selectedDateStr);
+    }
+
+    function closeCalendar() {
+        const modal = document.getElementById('calendarModal');
+        const content = document.getElementById('calendarContent');
+        modal.classList.add('pointer-events-none', 'opacity-0');
+        content.classList.add('scale-95');
+    }
+
+    function changeMonth(offset) {
+        currentCalendarDate.setMonth(currentCalendarDate.getMonth() + offset);
+        renderCalendar();
+    }
+
+    function renderCalendar() {
+        const year = currentCalendarDate.getFullYear();
+        const month = currentCalendarDate.getMonth();
+        
+        document.getElementById('calendarMonthYear').textContent = `${year}年 ${month + 1}月`;
+        
+        const firstDay = new Date(year, month, 1);
+        const lastDay = new Date(year, month + 1, 0);
+        const daysInMonth = lastDay.getDate();
+        const startingDay = firstDay.getDay(); // 0 is Sunday
+        
+        const grid = document.getElementById('calendarGrid');
+        grid.innerHTML = '';
+
+        // Empty slots for days before start of month
+        for (let i = 0; i < startingDay; i++) {
+            grid.innerHTML += `<div></div>`;
+        }
+
+        // Days
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const hasLog = appData.dailyLogs[dateStr];
+            const isSelected = dateStr === selectedDateStr;
+            const isToday = dateStr === getLocalDateString(new Date());
+            
+            let bgClass = 'hover:bg-gray-50 bg-white';
+            if (isSelected) bgClass = 'bg-primary text-white hover:bg-primary';
+            else if (isToday) bgClass = 'border-2 border-primary text-primary font-bold';
+            
+            // Mood indicator dot
+            let moodDot = '';
+            if (hasLog && hasLog.mood) {
+                const moodColors = { happy: 'bg-yellow-400', calm: 'bg-green-400', tired: 'bg-blue-400', sad: 'bg-gray-400', fire: 'bg-red-500' };
+                moodDot = `<div class="absolute bottom-1 right-1 w-1.5 h-1.5 rounded-full ${moodColors[hasLog.mood] || 'bg-gray-300'}"></div>`;
+            }
+
+            grid.innerHTML += `
+                <div onclick="selectDate('${dateStr}')" class="relative h-10 w-10 sm:h-12 sm:w-12 flex items-center justify-center rounded-xl cursor-pointer transition-all text-sm ${bgClass}">
+                    ${day}
+                    ${moodDot}
+                </div>
+            `;
+        }
+    }
+
+    function selectDate(dateStr) {
+        selectedDateStr = dateStr;
+        renderCalendar(); // Re-render to update selection style
+        loadDailyLog(dateStr);
+    }
+
+    let currentMood = null;
+
+    function loadDailyLog(dateStr) {
+        document.getElementById('selectedDateDisplay').textContent = dateStr;
+        // 确保 dailyLogs 存在
+        if (!appData.dailyLogs) appData.dailyLogs = {};
+        
+        const log = appData.dailyLogs[dateStr] || { mood: null, note: '' };
+        
+        // Reset mood buttons
+        document.querySelectorAll('.mood-btn').forEach(btn => {
+            btn.classList.remove('bg-gray-200', 'scale-110', 'ring-2', 'ring-primary', 'bg-primary/10');
+        });
+        
+        // Set mood if exists
+        if (log.mood) {
+            const btn = document.querySelector(`.mood-btn[data-mood="${log.mood}"]`);
+            if (btn) btn.classList.add('scale-110', 'ring-2', 'ring-primary', 'bg-primary/10');
+        }
+        currentMood = log.mood;
+
+        // Set note
+        document.getElementById('dailyNote').value = log.note;
+    }
+
+    function selectMood(mood) {
+        currentMood = mood;
+        document.querySelectorAll('.mood-btn').forEach(btn => {
+            btn.classList.remove('scale-110', 'ring-2', 'ring-primary', 'bg-primary/10');
+        });
+        const btn = document.querySelector(`.mood-btn[data-mood="${mood}"]`);
+        if (btn) btn.classList.add('scale-110', 'ring-2', 'ring-primary', 'bg-primary/10');
+    }
+
+    function saveDailyLog() {
+        // 防御性检查：确保 dailyLogs 对象存在
+        if (!appData.dailyLogs) {
+            appData.dailyLogs = {};
+        }
+
+        const note = document.getElementById('dailyNote').value;
+        
+        // 如果没有选择心情且没有写日记，提示用户
+        if (!currentMood && !note.trim()) {
+            alert('请先选择一个心情或写点什么吧~ 🤔');
+            return;
+        }
+
+        appData.dailyLogs[selectedDateStr] = {
+            mood: currentMood,
+            note: note
+        };
+        saveData();
+        renderCalendar(); // Update dots
+        alert('记录已保存 📝');
+    }
+
+    // ===========================
+    // 节日氛围逻辑
+    // ===========================
+    const HolidayManager = {
+        check: function() {
+            const date = new Date();
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+            
+            // 圣诞节 (12.24 - 12.25)
+            if (month === 12 && (day === 24 || day === 25)) {
+                this.applyTheme({
+                    name: 'Christmas',
+                    // 使用文本字符而非 Emoji，以便 CSS 颜色生效
+                    particles: ['❅', '❆', '•'], 
+                    particleClass: 'snow', // 指定雪花样式类
+                    decoration: '🎄', // 右下角
+                    decorationLeft: '🎅', // 左下角
+                    garland: ['🎄', '✨', '🎁', '✨', '🔔', '✨', '🦌', '✨'], // 顶部挂饰序列
+                    message: 'Merry Christmas! 🎄🎅',
+                    snowCapped: true // 开启积雪效果
+                });
+            }
+            // 元旦 (1.1)
+            else if (month === 1 && day === 1) {
+                this.applyTheme({
+                    name: 'NewYear',
+                    particles: ['🎉', '✨', '🧧', '🏮'],
+                    decoration: '🎆',
+                    decorationLeft: '🐲',
+                    garland: ['🧧', '🧨', '🏮', '🧨', '🧧', '2026', '🧧'],
+                    message: 'Happy New Year! 🎉'
+                });
+            }
+            // 情人节 (2.14)
+            else if (month === 2 && day === 14) {
+                this.applyTheme({
+                    name: 'Valentine',
+                    particles: ['❤️', '�', '�', '💌'],
+                    decoration: '🧸',
+                    decorationLeft: '💘',
+                    garland: ['❤️', '🌹', '💖', '🌹', '❤️'],
+                    message: 'Happy Valentine\'s Day! 💖'
+                });
+            }
+            // 万圣节 (10.31)
+            else if (month === 10 && day === 31) {
+                this.applyTheme({
+                    name: 'Halloween',
+                    particles: ['🦇', '🎃', '👻', '🕸️'],
+                    decoration: '🕸️',
+                    decorationLeft: '🧟',
+                    garland: ['🎃', '👻', '🦇', '👻', '🎃'],
+                    message: 'Trick or Treat! 🎃'
+                });
+            }
+        },
+
+        applyTheme: function(theme) {
+            // 1. 添加右下角装饰
+            if (theme.decoration) {
+                const decoration = document.createElement('div');
+                decoration.className = 'holiday-decoration hidden sm:block';
+                decoration.textContent = theme.decoration;
+                decoration.title = theme.message;
+                decoration.onclick = () => alert(theme.message);
+                document.body.appendChild(decoration);
+            }
+
+            // 2. 添加左下角装饰
+            if (theme.decorationLeft) {
+                const decorationLeft = document.createElement('div');
+                decorationLeft.className = 'holiday-decoration-left hidden sm:block';
+                decorationLeft.textContent = theme.decorationLeft;
+                decorationLeft.title = theme.message;
+                document.body.appendChild(decorationLeft);
+            }
+
+            // 3. 添加顶部挂饰 (Garland)
+            if (theme.garland && theme.garland.length > 0) {
+                const garlandContainer = document.createElement('div');
+                garlandContainer.className = 'holiday-garland';
+                // 重复填充直到填满屏幕宽度大概数量
+                const repeatCount = 20; 
+                for (let i = 0; i < repeatCount; i++) {
+                    const item = theme.garland[i % theme.garland.length];
+                    const span = document.createElement('span');
+                    span.textContent = item;
+                    garlandContainer.appendChild(span);
+                }
+                document.body.appendChild(garlandContainer);
+            }
+
+            // 4. 修改标题 (可选)
+            const title = document.querySelector('h1');
+            if (title) {
+                title.innerHTML = `${theme.particles[0]} ${title.innerText} ${theme.particles[0]}`;
+            }
+
+            // 5. 积雪效果 (如果开启)
+            if (theme.snowCapped) {
+                window.isSnowEnabled = true; // 设置全局标志，供 renderTodos 使用
+                // 给主要卡片和按钮添加积雪
+                // 注意：需要确保这些元素有 relative 定位，或者 snow-capped 类已经处理了
+                const elementsToCap = document.querySelectorAll('#startBtn, .bg-white, .bg-white\\/90, .bg-white\\/80, .bg-white\\/60, .bg-white\\/50');
+                elementsToCap.forEach(el => {
+                    // 排除一些不适合积雪的小元素或特定容器
+                    if (!el.classList.contains('no-snow')) {
+                        el.classList.add('snow-capped');
+                    }
+                });
+            }
+
+            // 6. 启动粒子效果
+            this.startParticles(theme.particles, theme.particleClass);
+        },
+
+        startParticles: function(chars, extraClass) {
+            // 限制最大粒子数
+            const MAX_PARTICLES = 150; // 增加数量到 150
+            let particleCount = 0;
+
+            setInterval(() => {
+                if (document.hidden) return;
+                if (particleCount >= MAX_PARTICLES) return; 
+                
+                const p = document.createElement('div');
+                p.textContent = chars[Math.floor(Math.random() * chars.length)];
+                p.className = 'holiday-particle ' + (extraClass || '');
+                
+                // 随机位置和属性
+                p.style.left = Math.random() * 100 + 'vw';
+                // 增大粒子尺寸范围
+                p.style.fontSize = (Math.random() * 35 + 15) + 'px';
+                const duration = Math.random() * 3 + 4; // 4-7s
+                p.style.animationDuration = duration + 's';
+                p.style.opacity = Math.random() * 0.7 + 0.5; // 更不透明
+                
+                document.body.appendChild(p);
+                particleCount++;
+
+                // 动画结束后移除
+                setTimeout(() => {
+                    p.remove();
+                    particleCount--;
+                }, duration * 1000);
+            }, 80); // 频率加快到 80ms
+        }
+    };
+
+
+    // 初始化调用移到底部
+    // HolidayManager.check();
+    // renderTodos();
+
+    // ===========================
+    // 高中常用工具逻辑
+    // ===========================
+    window.openTool = function(type) {
+        const modal = document.getElementById('toolModal');
+        const content = document.getElementById('toolContent');
+        const title = document.getElementById('toolTitle');
+        const body = document.getElementById('toolBody');
+
+        if(!modal || !content) return;
+
+        modal.classList.remove('pointer-events-none', 'opacity-0');
+        content.classList.remove('scale-95');
+
+        switch(type) {
+            case 'plotter':
+                title.innerHTML = '<i class="fa fa-line-chart text-primary"></i> 函数画图 (Desmos)';
+                body.innerHTML = `
+                    <div class="w-full h-full flex flex-col justify-center items-center">
+                        <iframe src="https://www.desmos.com/calculator?lang=zh-CN" class="w-full h-full border-0" allowfullscreen></iframe>
+                        <div class="absolute bottom-4 right-4 text-xs text-gray-400 bg-white/80 p-1 rounded z-10">Powered by Desmos</div>
+                    </div>
+                `;
+                break;
+            case 'physics':
+                title.innerHTML = '<i class="fa fa-atom text-purple-500"></i> 物理模型 (PhET)';
+                body.innerHTML = `
+                    <div class="w-full h-full flex flex-col">
+                        <div class="flex gap-2 p-2 bg-gray-100 border-b border-gray-200 overflow-x-auto">
+                            <button onclick="changePhET('projectile-motion')" class="px-3 py-1 bg-white rounded border hover:bg-purple-50 text-sm">抛体运动</button>
+                            <button onclick="changePhET('circuit-construction-kit-dc')" class="px-3 py-1 bg-white rounded border hover:bg-purple-50 text-sm">电路组装</button>
+                            <button onclick="changePhET('forces-and-motion-basics')" class="px-3 py-1 bg-white rounded border hover:bg-purple-50 text-sm">力与运动</button>
+                             <button onclick="changePhET('optics')" class="px-3 py-1 bg-white rounded border hover:bg-purple-50 text-sm">几何光学</button>
+                        </div>
+                        <iframe id="phetFrame" src="https://phet.colorado.edu/sims/html/projectile-motion/latest/projectile-motion_zh_CN.html" class="flex-1 w-full border-0" allowfullscreen></iframe>
+                    </div>
+                `;
+                break;
+            case 'countdown':
+                title.innerHTML = '<i class="fa fa-hourglass-half text-red-500"></i> 重要考试倒计时';
+                renderCountdown();
+                break;
+        }
+    }
+
+    window.changePhET = function(sim) {
+        const frame = document.getElementById('phetFrame');
+        if(!frame) return;
+        
+        const map = {
+            'projectile-motion': 'https://phet.colorado.edu/sims/html/projectile-motion/latest/projectile-motion_zh_CN.html',
+            'circuit-construction-kit-dc': 'https://phet.colorado.edu/sims/html/circuit-construction-kit-dc/latest/circuit-construction-kit-dc_zh_CN.html',
+            'forces-and-motion-basics': 'https://phet.colorado.edu/sims/html/forces-and-motion-basics/latest/forces-and-motion-basics_zh_CN.html',
+            'optics': 'https://phet.colorado.edu/sims/html/bending-light/latest/bending-light_zh_CN.html'
+        };
+        
+        if(map[sim]) frame.src = map[sim];
+    }
+
+    function renderCountdown() {
+         const body = document.getElementById('toolBody');
+         body.innerHTML = `
+            <div class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-red-50 to-orange-50 p-8">
+                <div class="text-center mb-10">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">距离 2026年高考 还有</h3>
+                     <!-- 简单的倒计时逻辑展示 -->
+                    <div id="countdownTimer" class="flex gap-4 justify-center mt-6">
+                         <div class="flex flex-col items-center"><span id="cd-days" class="text-6xl font-black text-red-600 font-mono bg-white px-4 py-2 rounded-xl shadow-sm">--</span><span class="text-sm mt-2 text-gray-500 font-bold">天</span></div>
+                         <div class="text-4xl font-bold text-gray-300 mt-2">:</div>
+                         <div class="flex flex-col items-center"><span id="cd-hours" class="text-6xl font-black text-red-600 font-mono bg-white px-4 py-2 rounded-xl shadow-sm">--</span><span class="text-sm mt-2 text-gray-500 font-bold">时</span></div>
+                    </div>
+                </div>
+                
+                <div class="w-full max-w-md">
+                     <label class="block text-gray-500 text-sm mb-2 font-bold">设置目标日期</label>
+                     <input type="date" id="targetDateInput" class="w-full p-4 rounded-xl border-2 border-red-100 focus:border-red-400 outline-none text-xl font-bold text-gray-700 text-center shadow-sm" onchange="updateCountdownTarget(this.value)">
+                </div>
+            </div>
+         `;
+         
+         // Load saved date
+         const savedDate = localStorage.getItem('exam_target_date') || '2026-06-07';
+         document.getElementById('targetDateInput').value = savedDate;
+         startCountdownTick(savedDate);
+    }
+
+    let countdownInterval;
+    function startCountdownTick(dateStr) {
+        if(countdownInterval) clearInterval(countdownInterval);
+        
+        const tick = () => {
+            const now = new Date();
+            const target = new Date(dateStr + 'T00:00:00'); // Assuming start of day
+            const diff = target - now;
+            
+            if (diff <= 0) {
+                 if(document.getElementById('cd-days')) {
+                     document.getElementById('cd-days').innerText = "00";
+                     document.getElementById('cd-hours').innerText = "00";
+                 }
+                 return;
+            }
+            
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            
+            if(document.getElementById('cd-days')) {
+                document.getElementById('cd-days').innerText = String(days).padStart(2, '0');
+                document.getElementById('cd-hours').innerText = String(hours).padStart(2, '0');
+            }
+        };
+        
+        tick();
+        countdownInterval = setInterval(tick, 1000 * 60); // Update every minute is enough
+    }
+    
+    window.updateCountdownTarget = function(val) {
+        if(val) {
+            localStorage.setItem('exam_target_date', val);
+            startCountdownTick(val);
+        }
+    };
+
+    // 绑定到 window 确保全局可访问
+    window.closeTool = function() {
+        if(typeof countdownInterval !== 'undefined' && countdownInterval) {
+             clearInterval(countdownInterval);
+             countdownInterval = null;
+        }
+        
+        const modal = document.getElementById('toolModal');
+        const content = document.getElementById('toolContent');
+        const body = document.getElementById('toolBody');
+        
+        if(modal && content) {
+            modal.classList.add('pointer-events-none', 'opacity-0');
+            content.classList.add('scale-95');
+        }
+        
+        // 延迟清理内容以停止 iframe 播放
+        setTimeout(() => {
+            if(body) body.innerHTML = ''; 
+        }, 300);
+    };
+
+    // 添加 ESC 键关闭功能
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            const modal = document.getElementById('toolModal');
+            if (modal && !modal.classList.contains('opacity-0')) {
+                window.closeTool();
+            }
+        }
+    });
+
+    // 页面加载完成后初始化
+    document.addEventListener('DOMContentLoaded', function() {
+        try {
+             if(typeof HolidayManager !== 'undefined') HolidayManager.check();
+             if(typeof renderTodos === 'function') renderTodos();
+        } catch(e) {
+            console.error("Initialization error:", e);
+        }
+    });
+  </script>
+
+  <style>
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.05); border-radius: 10px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(16, 185, 129, 0.2); border-radius: 10px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(16, 185, 129, 0.4); }
+    /* 简单的淡入动画配置 */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    /* 文字阴影工具类 */
+    .text-shadow-lg { text-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+  </style>
+</body>
+</html>
