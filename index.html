@@ -232,6 +232,45 @@
         0%, 100% { transform: rotate(-5deg); }
         50% { transform: rotate(5deg); }
       }
+      /* 全屏遮罩防切出样式 */
+      .fullscreen-overlay {
+        position: fixed;
+        inset: 0;
+        background-color: theme('colors.bg.dark');
+        z-index: 99999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.5s;
+        backdrop-filter: blur(20px);
+      }
+      .fullscreen-overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .fullscreen-overlay .overlay-timer {
+        font-size: 20vw;
+        font-family: monospace;
+        color: theme('colors.primary.light');
+        text-shadow: 0 0 30px rgba(110, 231, 183, 0.8);
+        line-height: 1;
+        font-weight: bold;
+      }
+      .fullscreen-overlay .overlay-text {
+        color: white;
+        font-size: 2rem;
+        margin-top: 2rem;
+        opacity: 0.8;
+      }
+      .fullscreen-overlay .exit-hint {
+        color: rgba(255,255,255,0.4);
+        position: absolute;
+        bottom: 2rem;
+        font-size: 1rem;
+      }
     }
   </style>
 </head>
@@ -248,21 +287,11 @@
     </header>
 
     <!-- 状态仪表盘 -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8 relative z-10 hide-on-focus">
+    <div class="grid grid-cols-2 sm:grid-cols-2 gap-4 mb-8 relative z-10 hide-on-focus max-w-2xl mx-auto">
       <div class="bg-white/60 backdrop-blur-sm p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col items-center justify-center">
         <span class="text-gray-500 text-xs font-bold uppercase tracking-wider">今日专注</span>
         <span class="text-2xl font-bold text-primary-dark" id="todayTimeDisplay">0m</span>
       </div>
-      
-      <button onclick="openTool('plotter')" class="bg-white/60 hover:bg-white/80 backdrop-blur-sm p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col items-center justify-center transition-all group cursor-pointer active:scale-95">
-        <span class="text-gray-500 text-xs font-bold uppercase tracking-wider group-hover:text-primary">函数画图</span>
-        <i class="fa fa-line-chart text-2xl text-gray-400 group-hover:text-primary transition-colors mt-1"></i>
-      </button>
-
-      <button onclick="openTool('physics')" class="bg-white/60 hover:bg-white/80 backdrop-blur-sm p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col items-center justify-center transition-all group cursor-pointer active:scale-95">
-        <span class="text-gray-500 text-xs font-bold uppercase tracking-wider group-hover:text-purple-500">物理模拟</span>
-        <i class="fa fa-atom text-2xl text-gray-400 group-hover:text-purple-500 transition-colors mt-1"></i>
-      </button>
 
       <button onclick="openTool('countdown')" class="bg-white/60 hover:bg-white/80 backdrop-blur-sm p-4 rounded-2xl border border-white/50 shadow-sm flex flex-col items-center justify-center transition-all group cursor-pointer active:scale-95">
         <span class="text-gray-500 text-xs font-bold uppercase tracking-wider group-hover:text-red-500">考试倒数</span>
@@ -393,6 +422,16 @@
     </div>
   </div>
 
+  <!-- 全屏防切出遮罩 -->
+  <div id="fullscreenOverlay" class="fullscreen-overlay fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-bg-dark opacity-0 pointer-events-none transition-opacity duration-500 backdrop-blur-3xl">
+    <div class="overlay-timer text-[20vw] font-mono text-primary-light font-bold leading-none whitespace-nowrap drop-shadow-[0_0_30px_rgba(110,231,183,0.8)]" id="overlayTimerDisplay">00:00:00</div>
+    <div class="overlay-text text-white text-2xl mt-8 opacity-80">正在深度专注中，切出将导致任务失败！</div>
+    <div class="exit-hint text-white/40 absolute bottom-8 text-md">按 Esc 强行退出</div>
+    <button onclick="exitFullscreenAndStop()" class="mt-8 bg-red-500/80 hover:bg-red-600 text-white px-8 py-3 rounded-full text-lg shadow-lg hover:shadow-xl transition-all cursor-pointer pointer-events-auto">
+      <i class="fa fa-sign-out mr-2"></i>强行结束专注
+    </button>
+  </div>
+
   <script>
     // ===========================
     // 全局变量与配置
@@ -452,7 +491,10 @@
         const accumulated = parseInt(localStorage.getItem('timer_accumulated_before_start') || 0);
         
         elapsedTime = (now - start) + accumulated;
-        document.querySelector(".timer-display").innerHTML = timeToString(elapsedTime);
+        const timeStr = timeToString(elapsedTime);
+        document.querySelector(".timer-display").innerHTML = timeStr;
+        const overlayTimer = document.getElementById("overlayTimerDisplay");
+        if (overlayTimer) overlayTimer.innerHTML = timeStr;
     }
 
     function setFocusMode(enable) {
@@ -478,6 +520,16 @@
             
             // 启动语录轮播
             startQuoteCarousel();
+
+            if (document.documentElement.requestFullscreen) {
+                  document.documentElement.requestFullscreen().catch(err => { console.log("全屏请求被拒绝或不支持"); });
+              }
+              // 开启防切出全屏沉浸模式
+            const overlay = document.getElementById("fullscreenOverlay");
+            if(overlay) overlay.classList.add("opacity-100", "pointer-events-auto");
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(err => { console.log("全屏请求被拒绝或不支持"); });
+            }
         } else {
             body.classList.remove("focus-mode");
             statusText.style.opacity = 0;
@@ -491,6 +543,16 @@
             
             // 停止语录轮播
             stopQuoteCarousel();
+
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(err => {});
+            }
+            // 关闭防切出模式
+            const overlay = document.getElementById("fullscreenOverlay");
+            if(overlay) overlay.classList.remove("opacity-100", "pointer-events-auto");
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(err => {});
+            }
         }
     }
 
@@ -520,6 +582,11 @@
         setFocusMode(false);
         document.getElementById("timerStatus").textContent = "已暂停";
         document.getElementById("timerStatus").style.opacity = 1;
+    }
+
+    // 退出全屏并强制结算
+    function exitFullscreenAndStop() {
+        stopTimerWithRewardCheck();
     }
 
     // 停止计时并检查是否触发奖励
@@ -553,6 +620,20 @@
             showRewardModal();
         }
     }
+
+    // 监听全屏变化和失去焦点，实现防切出
+    document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && isStudying) {
+            // 用户尝试按Esc退出全屏，此时惩罚机制可放在这里，但为了用户体验，暂时只提醒
+            alert("您已退出全屏沉浸模式！若要彻底结束专注，请点击强行结束按钮。");
+        }
+    });
+
+    window.addEventListener("blur", () => {
+        if (isStudying) {
+            console.log("侦测到切换窗口");
+        }
+    });
 
     // 页面可见性变化监听：当用户切回微信时，立即刷新时间
     document.addEventListener('visibilitychange', function() {
@@ -1289,48 +1370,11 @@
         content.classList.remove('scale-95');
 
         switch(type) {
-            case 'plotter':
-                title.innerHTML = '<i class="fa fa-line-chart text-primary"></i> 函数画图 (Desmos)';
-                body.innerHTML = `
-                    <div class="w-full h-full flex flex-col justify-center items-center">
-                        <iframe src="https://www.desmos.com/calculator?lang=zh-CN" class="w-full h-full border-0" allowfullscreen></iframe>
-                        <div class="absolute bottom-4 right-4 text-xs text-gray-400 bg-white/80 p-1 rounded z-10">Powered by Desmos</div>
-                    </div>
-                `;
-                break;
-            case 'physics':
-                title.innerHTML = '<i class="fa fa-atom text-purple-500"></i> 物理模型 (PhET)';
-                body.innerHTML = `
-                    <div class="w-full h-full flex flex-col">
-                        <div class="flex gap-2 p-2 bg-gray-100 border-b border-gray-200 overflow-x-auto">
-                            <button onclick="changePhET('projectile-motion')" class="px-3 py-1 bg-white rounded border hover:bg-purple-50 text-sm">抛体运动</button>
-                            <button onclick="changePhET('circuit-construction-kit-dc')" class="px-3 py-1 bg-white rounded border hover:bg-purple-50 text-sm">电路组装</button>
-                            <button onclick="changePhET('forces-and-motion-basics')" class="px-3 py-1 bg-white rounded border hover:bg-purple-50 text-sm">力与运动</button>
-                             <button onclick="changePhET('optics')" class="px-3 py-1 bg-white rounded border hover:bg-purple-50 text-sm">几何光学</button>
-                        </div>
-                        <iframe id="phetFrame" src="https://phet.colorado.edu/sims/html/projectile-motion/latest/projectile-motion_zh_CN.html" class="flex-1 w-full border-0" allowfullscreen></iframe>
-                    </div>
-                `;
-                break;
             case 'countdown':
                 title.innerHTML = '<i class="fa fa-hourglass-half text-red-500"></i> 重要考试倒计时';
                 renderCountdown();
                 break;
         }
-    }
-
-    window.changePhET = function(sim) {
-        const frame = document.getElementById('phetFrame');
-        if(!frame) return;
-        
-        const map = {
-            'projectile-motion': 'https://phet.colorado.edu/sims/html/projectile-motion/latest/projectile-motion_zh_CN.html',
-            'circuit-construction-kit-dc': 'https://phet.colorado.edu/sims/html/circuit-construction-kit-dc/latest/circuit-construction-kit-dc_zh_CN.html',
-            'forces-and-motion-basics': 'https://phet.colorado.edu/sims/html/forces-and-motion-basics/latest/forces-and-motion-basics_zh_CN.html',
-            'optics': 'https://phet.colorado.edu/sims/html/bending-light/latest/bending-light_zh_CN.html'
-        };
-        
-        if(map[sim]) frame.src = map[sim];
     }
 
     function renderCountdown() {
