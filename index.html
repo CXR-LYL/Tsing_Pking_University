@@ -101,15 +101,23 @@
       /* 强调计时器 */
       body.focus-mode .timer-display {
         text-shadow: 0 0 20px rgba(110, 231, 183, 0.5);
-        @apply text-primary-light scale-105 transition-transform; /* 减小缩放比例防止遮挡 */
+        @apply text-primary-light transition-transform; 
+        transform: scale(1.02); /* 稍微放大一点点 */
       }
       
       /* 响应式字体调整 */
       .timer-display {
         font-variant-numeric: tabular-nums;
+        line-height: 1;
       }
       @media (max-width: 640px) {
-        .timer-display { font-size: 3.5rem !important; }
+        .timer-display { font-size: 18vw !important; }
+      }
+      @media (min-width: 641px) and (max-width: 1024px) {
+        .timer-display { font-size: 15vw !important; }
+      }
+      @media (min-width: 1025px) {
+        .timer-display { font-size: 16vw !important; }
       }
       
       /* 隐藏非必要元素 */
@@ -262,45 +270,31 @@
       </button>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 2xl:gap-8 relative z-10 items-start">
-      
-      <!-- 1. 计时器区域 (占 4 列) -->
-      <div class="lg:col-span-4 flex flex-col justify-center items-center p-6 rounded-3xl transition-all duration-500">
-        <div class="timer-display text-5xl sm:text-7xl font-mono font-bold text-primary mb-6 tracking-wider transition-all duration-700">
+    <!-- 计时器全屏显示区域 -->
+    <div class="flex flex-col justify-center items-center pb-6 mb-10 border-b border-gray-200/50 transition-all duration-500 relative z-10 w-full">
+        <!-- 将时钟字号放大到全屏幕的主导地位 -->
+        <div class="timer-display text-4xl sm:text-[10vw] font-mono font-bold text-primary mb-8 tracking-wider leading-none transition-all duration-700 whitespace-nowrap">
           00:00:00
         </div>
-        
-        <!-- 自定义鼓励语输入 -->
-        <div class="mb-6 w-full max-w-md relative group hide-on-focus transition-all duration-500">
-             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <i class="fa fa-pencil text-gray-400"></i>
-            </div>
-            <input type="text" id="customQuoteInput" placeholder="✨ 写一句班级口号..." class="w-full pl-10 pr-4 py-2 rounded-2xl border-2 border-white/50 bg-white/60 backdrop-blur-sm focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10 outline-none transition-all text-gray-700 placeholder-gray-400 font-medium shadow-sm hover:shadow-md text-sm">
-        </div>
 
-        <div class="flex gap-4 scale-105">
-          <button id="startBtn" onclick="startTimer()" class="group flex items-center gap-2 bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-full text-lg font-semibold transition-all shadow-md hover:shadow-lg active:scale-95">
-            <i class="fa fa-play text-sm group-hover:animate-pulse"></i> 开始自习
+        <div class="flex gap-6 scale-110">
+          <button id="startBtn" onclick="startTimer()" class="group flex items-center gap-2 bg-primary hover:bg-primary-dark text-white px-10 py-4 rounded-full text-xl font-bold transition-all shadow-md hover:shadow-xl active:scale-95 text-shadow-sm">
+            <i class="fa fa-play text-lg group-hover:animate-pulse"></i> 开始专注
           </button>
-          <button id="pauseBtn" onclick="pauseTimer()" class="hidden items-center gap-2 bg-secondary hover:bg-secondary-light hover:text-secondary-dark text-white px-8 py-3 rounded-full text-lg font-semibold transition-all shadow-md hover:shadow-lg active:scale-95">
-            <i class="fa fa-pause text-sm"></i> 暂停
+          <button id="pauseBtn" onclick="pauseTimer()" class="hidden items-center gap-2 bg-secondary hover:bg-secondary-light hover:text-secondary-dark text-white px-10 py-4 rounded-full text-xl font-bold transition-all shadow-md hover:shadow-xl active:scale-95">
+            <i class="fa fa-pause text-lg"></i> 暂停
           </button>
-          <button id="resetBtn" onclick="stopTimerWithRewardCheck()" class="hidden group items-center gap-2 bg-gray-200 hover:bg-gray-300 text-gray-600 px-8 py-3 rounded-full text-lg font-semibold transition-all shadow-sm hover:shadow-md active:scale-95">
-            <i class="fa fa-stop text-sm group-hover:rotate-90 transition-transform"></i> 结束
+          <button id="resetBtn" onclick="stopTimerWithRewardCheck()" class="hidden group items-center gap-2 bg-gray-200 hover:bg-gray-300 text-gray-600 px-10 py-4 rounded-full text-xl font-bold transition-all shadow-sm hover:shadow-md active:scale-95">
+            <i class="fa fa-stop text-lg group-hover:rotate-90 transition-transform"></i> 结束
           </button>
         </div>
-        <p id="timerStatus" class="mt-6 text-gray-500 text-sm font-medium opacity-0 transition-opacity">全班进入心流状态...</p>
-        
-        <!-- 专注模式下的鼓励语轮播 -->
-        <div id="focusQuotes" class="hidden mt-12 text-center max-w-2xl h-24 flex items-center justify-center px-4">
-            <p class="text-xl sm:text-2xl font-sans font-semibold text-white tracking-wide transition-opacity duration-500" id="quoteText" style="text-shadow: 0 2px 4px rgba(0,0,0,0.3);">
-                保持专注，你就是最棒的！
-            </p>
-        </div>
-      </div>
+        <p id="timerStatus" class="mt-8 text-gray-500 text-base font-medium opacity-0 transition-opacity">全班进入心流状态...</p>
+    </div>
 
-      <!-- 2. 作业公示栏 (占 4 列) -->
-      <div class="lg:col-span-4 bg-white/50 rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm transition-all duration-500 h-full">
+    <!-- 底部功能区域：作业与答疑 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 2xl:gap-12 relative z-10 items-start">
+      <!-- 2. 作业公示栏 -->
+      <div class="bg-white/50 rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm transition-all duration-500 h-full">
         <h3 class="text-lg font-bold text-gray-800 mb-6 flex items-center">
           <span class="mr-2 text-xl">📝</span> 作业公示栏
         </h3>
@@ -317,7 +311,7 @@
       </div>
 
       <!-- 3. 答疑排队 (占 4 列) - 新增 -->
-      <div class="lg:col-span-4 bg-white/50 rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm transition-all duration-500 flex flex-col h-full">
+      <div class="bg-white/50 rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm transition-all duration-500 flex flex-col h-full">
         <div class="flex justify-between items-center mb-4">
             <h3 class="text-lg font-bold text-gray-800 flex items-center">
                 <span class="mr-2 text-xl">🙋</span> 答疑排队
@@ -437,37 +431,11 @@
     let quoteInterval;
 
     function startQuoteCarousel() {
-        const quoteContainer = document.getElementById('focusQuotes');
-        const quoteText = document.getElementById('quoteText');
-        quoteContainer.classList.remove('hidden');
-        
-        const customQuote = localStorage.getItem('timer_custom_quote');
-
-        if (customQuote) {
-            quoteText.textContent = customQuote;
-            quoteText.style.opacity = 1;
-            if (quoteInterval) clearInterval(quoteInterval);
-        } else {
-            // 立即显示第一条
-            quoteText.textContent = focusQuotes[Math.floor(Math.random() * focusQuotes.length)];
-            quoteText.style.opacity = 1;
-            
-            quoteInterval = setInterval(() => {
-                // 淡出
-                quoteText.style.opacity = 0;
-                setTimeout(() => {
-                    // 切换文字并淡入
-                    quoteText.textContent = focusQuotes[Math.floor(Math.random() * focusQuotes.length)];
-                    quoteText.style.opacity = 1;
-                }, 500); // 等待淡出动画完成
-            }, 5000); // 每5秒切换一次
-        }
+        // removed
     }
 
     function stopQuoteCarousel() {
-        const quoteContainer = document.getElementById('focusQuotes');
-        quoteContainer.classList.add('hidden');
-        if (quoteInterval) clearInterval(quoteInterval);
+        // removed
     }
 
     // ===========================
@@ -528,10 +496,6 @@
 
     function startTimer() {
         if (isStudying) return;
-        
-        // 保存自定义鼓励语
-        const customQuote = document.getElementById('customQuoteInput').value.trim();
-        localStorage.setItem('timer_custom_quote', customQuote);
 
         // 记录开始时间戳到本地存储，实现后台计时
         const now = Date.now();
@@ -548,12 +512,6 @@
     function pauseTimer() {
         clearInterval(timerInterval);
         isStudying = false;
-        
-        // 恢复输入框内容
-        const savedQuote = localStorage.getItem('timer_custom_quote');
-        if (savedQuote) {
-            document.getElementById('customQuoteInput').value = savedQuote;
-        }
 
         // 清除运行状态，但保留 elapsedTime
         localStorage.removeItem('timer_is_running');
@@ -576,8 +534,6 @@
         localStorage.removeItem('timer_start_timestamp');
         localStorage.removeItem('timer_accumulated_before_start');
         localStorage.removeItem('timer_is_running');
-        localStorage.removeItem('timer_custom_quote'); // 清除自定义语录
-        document.getElementById('customQuoteInput').value = ''; // 清空输入框
 
         // 计算专注时长（分钟）和积分
         const minutes = Math.floor(finalTime / 60000);
