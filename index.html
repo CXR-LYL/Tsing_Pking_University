@@ -299,8 +299,21 @@
       </button>
     </div>
 
-    <!-- 计时器全屏显示区域 -->
+    <!-- 计时器控制与全屏显示区域 -->
     <div class="flex flex-col justify-center items-center pb-6 mb-10 border-b border-gray-200/50 transition-all duration-500 relative z-10 w-full">
+        <!-- 倒计时/正计时切换 -->
+        <div class="flex items-center gap-2 bg-white/60 p-2 rounded-xl shadow-sm border border-gray-100 mb-4 hide-on-focus">
+            <span class="text-sm font-bold text-gray-500 px-2"><i class="fa fa-clock-o"></i></span>
+            <select id="timerMode" class="bg-transparent text-sm font-bold outline-none text-primary-dark cursor-pointer" onchange="toggleTimerMode()">
+                <option value="up">正计时</option>
+                <option value="down">倒计时</option>
+            </select>
+            <div id="countdownInputContainer" class="hidden items-center gap-1 border-l pl-2 border-gray-200/50">
+                <input type="number" id="countdownTarget" value="25" min="1" max="300" class="w-14 bg-white border border-gray-200 rounded-md text-center text-sm font-bold outline-none focus:border-primary py-1">
+                <span class="text-sm text-gray-500 font-bold pr-2">分钟</span>
+            </div>
+        </div>
+
         <!-- 将时钟字号放大到全屏幕的主导地位 -->
         <div class="timer-display text-4xl sm:text-[10vw] font-mono font-bold text-primary mb-8 tracking-wider leading-none transition-all duration-700 whitespace-nowrap">
           00:00:00
@@ -481,20 +494,59 @@
     // 计时器逻辑 (优化版：支持后台运行)
     // ===========================
     function timeToString(time) {
+      if (time < 0) time = 0;
       // 使用 Date 对象简化时间格式化 (适用于 < 24h)
       return new Date(time).toISOString().substr(11, 8);
     }
+
+    function toggleTimerMode() {
+        const mode = document.getElementById('timerMode').value;
+        const container = document.getElementById('countdownInputContainer');
+        if (mode === 'down') {
+            container.classList.remove('hidden');
+            container.classList.add('flex');
+            // 初始化显示目标时间
+            const targetMins = parseInt(document.getElementById('countdownTarget').value) || 25;
+            document.querySelector(".timer-display").innerHTML = timeToString(targetMins * 60 * 1000);
+        } else {
+            container.classList.add('hidden');
+            container.classList.remove('flex');
+            document.querySelector(".timer-display").innerHTML = "00:00:00";
+        }
+    }
+
+    // 监听输入改变更新显示
+    document.getElementById('countdownTarget')?.addEventListener('input', toggleTimerMode);
 
     function tick() {
         const now = Date.now();
         const start = parseInt(localStorage.getItem('timer_start_timestamp') || now);
         const accumulated = parseInt(localStorage.getItem('timer_accumulated_before_start') || 0);
+        const mode = localStorage.getItem('timer_mode') || 'up';
+        const targetDuration = parseInt(localStorage.getItem('timer_target_duration') || 0);
         
         elapsedTime = (now - start) + accumulated;
-        const timeStr = timeToString(elapsedTime);
-        document.querySelector(".timer-display").innerHTML = timeStr;
-        const overlayTimer = document.getElementById("overlayTimerDisplay");
-        if (overlayTimer) overlayTimer.innerHTML = timeStr;
+        
+        // 如果是倒计时模式
+        if (mode === 'down') {
+            const remaining = targetDuration - elapsedTime;
+            if (remaining <= 0) {
+                // 倒计时结束
+                stopTimerWithRewardCheck();
+                alert("🎉 倒计时结束！你完成了一段专注！");
+                return;
+            }
+            const timeStr = timeToString(remaining);
+            document.querySelector(".timer-display").innerHTML = timeStr;
+            const overlayTimer = document.getElementById("overlayTimerDisplay");
+            if (overlayTimer) overlayTimer.innerHTML = timeStr;
+        } else {
+            // 正计时模式
+            const timeStr = timeToString(elapsedTime);
+            document.querySelector(".timer-display").innerHTML = timeStr;
+            const overlayTimer = document.getElementById("overlayTimerDisplay");
+            if (overlayTimer) overlayTimer.innerHTML = timeStr;
+        }
     }
 
     function setFocusMode(enable) {
@@ -559,11 +611,17 @@
     function startTimer() {
         if (isStudying) return;
 
+        const mode = document.getElementById('timerMode').value;
+        const targetMins = parseInt(document.getElementById('countdownTarget').value) || 25;
+        const targetDuration = targetMins * 60 * 1000;
+
         // 记录开始时间戳到本地存储，实现后台计时
         const now = Date.now();
         localStorage.setItem('timer_start_timestamp', now);
         localStorage.setItem('timer_accumulated_before_start', elapsedTime);
         localStorage.setItem('timer_is_running', 'true');
+        localStorage.setItem('timer_mode', mode);
+        localStorage.setItem('timer_target_duration', targetDuration);
 
         isStudying = true;
         tick(); // 立即更新一次
@@ -601,6 +659,8 @@
         localStorage.removeItem('timer_start_timestamp');
         localStorage.removeItem('timer_accumulated_before_start');
         localStorage.removeItem('timer_is_running');
+        localStorage.removeItem('timer_mode');
+        localStorage.removeItem('timer_target_duration');
 
         // 计算专注时长（分钟）和积分
         const minutes = Math.floor(finalTime / 60000);
@@ -611,9 +671,9 @@
         }
 
         // 重置计时器状态
-        document.querySelector(".timer-display").innerHTML = "00:00:00";
         elapsedTime = 0;
         setFocusMode(false);
+        toggleTimerMode(); // 重新根据当前模式显示时间
 
         // 检查是否达到获得奖励的条件
         if (finalTime > MIN_FOCUS_TIME_FOR_REWARD) {
@@ -646,9 +706,17 @@
     window.addEventListener('load', () => {
         if (localStorage.getItem('timer_is_running') === 'true') {
             isStudying = true;
+            const savedMode = localStorage.getItem('timer_mode') || 'up';
+            const timerModeEl = document.getElementById('timerMode');
+            if (timerModeEl) {
+                timerModeEl.value = savedMode;
+            }
+            toggleTimerMode();
             setFocusMode(true);
             tick();
             timerInterval = setInterval(tick, 1000);
+        } else {
+            toggleTimerMode();
         }
     });
 
